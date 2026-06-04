@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>标注工具 - Web App</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', sans-serif; background: #1e1e2e; color: #cdd6f4; height: 100vh; display: flex; }
+.container { display: flex; width: 100%; height: 100vh; }
+.left-panel { width: 460px; min-width: 460px; background: #181825; border-right: 1px solid #313244; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.right-panel { flex: 1; display: flex; flex-direction: column; background: #11111b; position: relative; }
+.panel-section { background: #1e1e2e; border: 1px solid #313244; border-radius: 6px; padding: 8px; }
+.panel-section h3 { font-size: 13px; color: #89b4fa; margin-bottom: 6px; border-bottom: 1px solid #313244; padding-bottom: 4px; }
+.panel-section h3 .section-title { color: #89dceb; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.row label { font-size: 12px; color: #a6adc8; min-width: 52px; }
+.row input, .row select { padding: 4px 8px; background: #313244; border: 1px solid #45475a; border-radius: 4px; color: #cdd6f4; font-size: 12px; }
+.row input:focus { outline: none; border-color: #89b4fa; }
+.row input[type="number"] { width: 52px; }
+.btn { padding: 4px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; transition: background 0.2s; white-space: nowrap; }
+.btn-primary { background: #89b4fa; color: #1e1e2e; }
+.btn-primary:hover { background: #74c7ec; }
+.btn-success { background: #a6e3a1; color: #1e1e2e; }
+.btn-success:hover { background: #94e2d5; }
+.btn-danger { background: #f38ba8; color: #1e1e2e; }
+.btn-danger:hover { background: #eba0ac; }
+.btn-warning { background: #fab387; color: #1e1e2e; }
+.btn-warning:hover { background: #f9e2af; }
+.btn-secondary { background: #45475a; color: #cdd6f4; }
+.btn-secondary:hover { background: #585b70; }
+.btn-orange { background: #ffa500; color: white; }
+.btn-orange:hover { background: #ff8c00; }
+.btn-sm { padding: 3px 8px; font-size: 11px; }
+.btn-lg { padding: 6px 14px; font-size: 13px; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-bar { height: 6px; background: #313244; border-radius: 3px; overflow: hidden; margin-top: 4px; display: none; }
+.progress-fill { height: 100%; background: #89b4fa; width: 0%; transition: width 0.2s; }
+.progress-text { font-size: 11px; color: #a6adc8; text-align: center; margin-top: 2px; display: none; }
+.canvas-wrapper { flex: 1; display: flex; justify-content: center; align-items: center; overflow: auto; padding: 10px; position: relative; }
+.canvas-wrapper canvas { display: block; flex: 0 0 auto; border-radius: 4px; background: #000; }
+.annotate-action-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; background: #181825; border-top: 1px solid #313244; flex-wrap: wrap; }
+.annotate-action-bar .bbox-count { font-size: 12px; color: #a6adc8; min-width: 72px; text-align: left; }
+.nav-bar { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px; background: #181825; border-top: 1px solid #313244; flex-wrap: wrap; }
+.nav-bar input[type="text"] { width: 70px; text-align: center; padding: 3px 6px; background: #313244; border: 1px solid #45475a; border-radius: 4px; color: #cdd6f4; font-size: 13px; }
+.nav-bar .frame-label { background: #333; color: #fff; border-radius: 3px; padding: 4px 12px; font-weight: bold; font-size: 12px; min-width: 70px; text-align: center; }
+.status-msg { font-size: 12px; color: #a6adc8; padding: 4px 8px; background: #313244; border-radius: 4px; display: none; }
+.checkbox-row { display: flex; align-items: center; gap: 6px; }
+.checkbox-row label { font-size: 12px; color: #a6adc8; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+.mapping-list { max-height: 90px; overflow-y: auto; font-size: 11px; margin-top: 4px; border: 1px solid #313244; border-radius: 4px; background: #11111b; }
+.mapping-list .item { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-bottom: 1px solid #313244; }
+.mapping-list .item:last-child { border-bottom: none; }
+.mapping-list .item span { flex: 1; color: #a6adc8; }
+.mapping-list .item .del-btn { color: #f38ba8; cursor: pointer; font-size: 14px; }
+.mapping-list .item.selected { background: #45475a; }
+.playback-row { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+.playback-row .play-btn { min-width: 44px; padding: 4px 8px; font-size: 11px; }
+.trace-id-row { display: flex; align-items: center; gap: 4px; margin: 4px 0; }
+.trace-id-row .id-btn { width: 28px; height: 28px; border: 1px solid #45475a; border-radius: 4px; background: #313244; color: #cdd6f4; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.trace-id-row .id-btn:hover { background: #45475a; }
+.trace-id-row input { width: 80px; text-align: center; padding: 4px 6px; background: #313244; border: 1px solid #45475a; border-radius: 4px; color: #cdd6f4; font-size: 14px; font-weight: bold; }
+.trace-id-row input:focus { border-color: #89b4fa; }
+.trace-id-row label { font-size: 11px; color: #a6adc8; }
+.trace-controls { display: flex; flex-direction: column; gap: 4px; }
+.trace-controls .btn-col { display: flex; gap: 4px; }
+.slider-row { display: flex; align-items: center; gap: 6px; }
+.slider-row label { font-size: 11px; color: #a6adc8; min-width: 42px; }
+.slider-row input[type="range"] { flex: 1; min-width: 80px; }
+.slider-row .slider-val { font-size: 11px; color: #a6adc8; min-width: 32px; }
+.color-palette { display: flex; gap: 4px; margin-top: 4px; }
+.color-palette .color-btn { width: 24px; height: 24px; border: 2px solid transparent; border-radius: 4px; cursor: pointer; }
+.color-palette .color-btn.selected { border-color: gold; }
+.fence-row { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.fence-row .fence-btn { padding: 3px 8px; font-size: 11px; }
+.bind-row { display: flex; gap: 4px; align-items: center; }
+.bind-row label { font-size: 11px; color: #a6adc8; min-width: 36px; }
+.bind-row input { padding: 2px 6px; background: #313244; border: 1px solid #45475a; border-radius: 4px; color: #cdd6f4; font-size: 11px; width: 70px; }
+.bind-row .btn { padding: 2px 8px; font-size: 11px; }
+.debug-panel { position: fixed; right: 16px; bottom: 132px; background: #1e1e2e; border: 2px solid #89b4fa; border-radius: 8px; padding: 16px; width: min(600px, calc(100vw - 32px)); max-height: 64vh; z-index: 2000; box-shadow: 0 0 30px rgba(137, 180, 250, 0.3); display: none; }
+.debug-panel.show { display: block; }
+.debug-panel h2 { color: #89b4fa; margin: 0 0 12px 0; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+.debug-panel h2 .close-btn { background: #f38ba8; color: #1e1e2e; border: none; border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 12px; }
+.debug-content { background: #11111b; border: 1px solid #313244; border-radius: 4px; padding: 12px; max-height: 400px; overflow-y: auto; font-family: 'Consolas', 'Monaco', monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+.debug-line { color: #cdd6f4; }
+.debug-line.time { color: #6c7086; }
+.debug-line.info { color: #89b4fa; }
+.debug-line.success { color: #a6e3a1; }
+.debug-line.warning { color: #fab387; }
+.debug-line.error { color: #f38ba8; }
+.debug-line.progress { color: #89dceb; }
+.debug-overlay { position: fixed; top: 0; left: 0; width: 0; height: 0; background: transparent; z-index: 0; display: none; pointer-events: none; }
+.debug-overlay.show { display: block; }
+#debugToggleBtn { position: fixed; bottom: 80px; right: 20px; z-index: 1001; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="left-panel">
+    <div class="status-msg" id="statusMsg"></div>
+
+    <!-- Section 1: 视频标注 -->
+    <div class="panel-section" id="annotateSection">
+      <h3><span class="section-title">1.</span> 视频标注 (annotate_video)</h3>
+      <div class="row">
+        <label>视频:</label>
+        <input type="file" id="videoFile" accept="video/*" style="flex:1;min-width:0;">
+        <button class="btn btn-secondary btn-sm" id="selectVideoBtn">选择</button>
+        <button class="btn btn-primary btn-sm" id="showAnnotateBtn">显示</button>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <label>文件名:</label>
+        <span id="videoName" style="font-size:12px;color:#a6adc8;flex:1;overflow:hidden;text-overflow:ellipsis;">未选择</span>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <label>合并IoU:</label>
+        <input type="number" id="mergeIouInput" value="0.5" min="0" max="1" step="0.05">
+        <label style="min-width:36px;">帧IoU:</label>
+        <input type="number" id="iouInput" value="0.5" min="0" max="1" step="0.05">
+      </div>
+      <div class="row" style="margin-top:4px">
+        <label>查找:</label>
+        <input type="text" id="itemsInput" placeholder="逗号分隔,如: person,car" style="flex:1;min-width:0;">
+      </div>
+      <div class="slider-row" style="margin-top:4px">
+        <label>缩放:</label>
+        <input type="range" id="scaleSlider" min="50" max="200" value="100">
+        <span class="slider-val" id="scaleLabel">100%</span>
+      </div>
+      <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText"></div>
+    </div>
+
+    <!-- Section 2: 预览 -->
+    <div class="panel-section" id="viewerSection">
+      <h3><span class="section-title">2.</span> 预览</h3>
+      <div class="row">
+        <label>数据:</label>
+        <input type="text" id="pathInput" value="temp_data" style="flex:1;min-width:0;">
+        <button class="btn btn-secondary btn-sm" id="selectDataBtn">选择</button>
+        <button class="btn btn-success btn-sm" id="showViewerBtn">显示</button>
+      </div>
+      <div class="category-map" style="margin-top:6px">
+        <label style="font-size:12px;color:#a6adc8;">类别名称 (trace_id → 类别):</label>
+        <div class="row" style="margin-top:2px">
+          <label style="width:70px;">1000000:</label>
+          <input type="text" class="category-input" data-track-id="1000000" value="Detect" style="flex:1;min-width:0;">
+        </div>
+        <div class="row" style="margin-top:2px">
+          <label style="width:70px;">1000001:</label>
+          <input type="text" class="category-input" data-track-id="1000001" value="Detect" style="flex:1;min-width:0;">
+        </div>
+        <div class="row" style="margin-top:2px">
+          <label style="width:70px;">1000002:</label>
+          <input type="text" class="category-input" data-track-id="1000002" value="Detect" style="flex:1;min-width:0;">
+        </div>
+        <div class="row" style="margin-top:2px">
+          <label style="width:70px;">1000003:</label>
+          <input type="text" class="category-input" data-track-id="1000003" value="Detect" style="flex:1;min-width:0;">
+        </div>
+        <div class="row" style="margin-top:2px">
+          <label style="width:70px;">1000004:</label>
+          <input type="text" class="category-input" data-track-id="1000004" value="Detect" style="flex:1;min-width:0;">
+        </div>
+        <div class="row" style="margin-top:2px">
+          <label style="width:70px;">1000005:</label>
+          <input type="text" class="category-input" data-track-id="1000005" value="Detect" style="flex:1;min-width:0;">
+        </div>
+        <div class="row" style="margin-top:2px">
+          <label style="width:70px;">1000006:</label>
+          <input type="text" class="category-input" data-track-id="1000006" value="Detect" style="flex:1;min-width:0;">
+        </div>
+        <div class="row" style="margin-top:2px">
+          <label style="width:70px;">1000007:</label>
+          <input type="text" class="category-input" data-track-id="1000007" value="Detect" style="flex:1;min-width:0;">
+        </div>
+      </div>
+      <div class="slider-row" style="margin-top:4px">
+        <label>缩放:</label>
+        <input type="range" id="zoomSlider" min="50" max="200" value="100">
+        <span class="slider-val" id="zoomLabel">100%</span>
+      </div>
+      <div class="slider-row" style="margin-top:4px">
+        <label>置信度:</label>
+        <input type="range" id="confSlider" min="0" max="100" value="50">
+        <span class="slider-val" id="confLabel">50%</span>
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="playback-row" style="margin-top:6px;overflow-x:auto;">
+        <button class="btn btn-secondary play-btn" id="backwardFastBtn">倒播</button>
+        <button class="btn btn-secondary play-btn" id="backwardBtn">倒帧</button>
+        <div class="checkbox-row">
+          <label><input type="checkbox" id="backwardCb" checked> 后向</label>
+        </div>
+        <button class="btn btn-orange play-btn" id="promptBtn">提示帧</button>
+        <span class="frame-label" id="frameLabel">1/1</span>
+        <div class="checkbox-row">
+          <label><input type="checkbox" id="forwardCb" checked> 前向</label>
+        </div>
+        <button class="btn btn-secondary play-btn" id="forwardBtn">正帧</button>
+        <button class="btn btn-secondary play-btn" id="forwardFastBtn">正播</button>
+      </div>
+
+      <!-- Delete Trace -->
+      <div class="row" style="margin-top:6px">
+        <label>删除trace:</label>
+        <input type="text" id="deleteTraceInput" placeholder="输入ID" style="width:80px;">
+        <button class="btn btn-danger btn-sm" id="deleteTraceBtn">删除</button>
+      </div>
+
+      <!-- Trace ID Mappings -->
+      <div class="trace-controls" style="margin-top:6px;">
+        <label style="font-size:12px;color:#a6adc8;">ID映射</label>
+        <div class="mapping-list" id="mappingList"></div>
+        <div class="btn-col" style="margin-top:4px">
+          <button class="btn btn-secondary btn-sm" id="clearMappingBtn">清空</button>
+          <button class="btn btn-warning btn-sm" id="clearGreenBtn">清空绿点</button>
+          <button class="btn btn-primary btn-sm" id="modifyMappingBtn">变更</button>
+          <button class="btn btn-danger btn-sm" id="deleteMappingBtn">删除</button>
+          <button class="btn btn-success btn-sm" id="saveMappingBtn">保存</button>
+        </div>
+      </div>
+
+      <!-- Current ID Assignment -->
+      <div class="trace-id-row" style="margin-top:6px">
+        <label>当前ID:</label>
+        <button class="id-btn" id="decIdBtn">−</button>
+        <input type="text" id="currentIdInput" value="1000000">
+        <button class="id-btn" id="incIdBtn">+</button>
+      </div>
+
+      <!-- Fence Mode -->
+      <div class="fence-row">
+        <button class="btn btn-secondary fence-btn" id="fenceToggleBtn">围栏模式</button>
+        <button class="btn btn-secondary fence-btn" id="fenceClearBtn">清除</button>
+        <span id="fenceStatus" style="font-size:11px;color:#a6adc8;"></span>
+      </div>
+
+      <!-- Export Button -->
+      <div class="row" style="margin-top:6px">
+        <button class="btn btn-success" id="exportBtn" disabled>📦 导出到 temp_data_post</button>
+      </div>
+    </div>
+
+    <!-- Section 3: 导出视频 -->
+    <div class="panel-section" id="saveSection">
+      <h3><span class="section-title">3.</span> 导出视频 (save)</h3>
+      <div class="row">
+        <label>目录:</label>
+        <input type="text" id="savePathInput" value="temp_data_post" style="flex:1;min-width:0;">
+        <button class="btn btn-secondary btn-sm" id="browseSaveBtn">浏览</button>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <label>文件名:</label>
+        <input type="text" id="saveNameInput" value="1dst.mp4" style="flex:1;min-width:0;">
+      </div>
+      <div class="slider-row" style="margin-top:4px">
+        <label>透明度:</label>
+        <input type="range" id="alphaSlider" min="10" max="100" value="50">
+        <span class="slider-val" id="alphaLabel">50%</span>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <label>颜色:</label>
+        <div class="color-palette" id="colorPalette"></div>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn btn-success btn-lg" id="saveBtn">💾 保存视频并上传OBS</button>
+      </div>
+      <div id="saveStatus" style="font-size:11px;color:#a6adc8;margin-top:4px;"></div>
+    </div>
+
+    <!-- Section 3.5: 生成训练集 (final_data) -->
+    <div class="panel-section" id="finalDataSection">
+      <h3><span class="section-title">3.5.</span> 生成训练集 (final_data)</h3>
+      <div class="row" style="margin-top:4px">
+        <label>val 比例:</label>
+        <input type="number" id="valRatioInput" value="0.0" min="0" max="0.9" step="0.05" style="width:80px;">
+        <span style="font-size:11px;color:#a6adc8;">0=不切分，0.2=80/20</span>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn btn-primary btn-lg" id="saveFinalBtn" disabled>📦 一键生成 final_data (COCO 训练集)</button>
+      </div>
+      <div id="saveFinalStatus" style="font-size:11px;color:#a6adc8;margin-top:4px;"></div>
+    </div>
+
+    <!-- Bidirectional Section -->
+    <div class="panel-section" id="bidirectionalSection" style="display:none;">
+      <h3><span class="section-title">4.</span> 双向标注</h3>
+      <div class="row">
+        <label>提示帧:</label>
+        <input type="number" id="promptFrameIdx" value="0" min="0" style="width:60px;">
+      </div>
+      <div class="row" style="margin-top:4px">
+        <div class="checkbox-row">
+          <label><input type="checkbox" id="backwardCheck" checked> 后向</label>
+          <span style="color:#a6adc8;font-size:12px;">← 提示帧 →</span>
+          <label><input type="checkbox" id="forwardCheck" checked> 前向</label>
+        </div>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn btn-primary" id="bidirectionalBtn">▶ 双向标注</button>
+      </div>
+      <div id="bidirectionalDebug" style="font-size:11px;color:#f9e2af;background:#313244;border-radius:4px;padding:4px 8px;max-height:60px;overflow-y:auto;display:none;margin-top:4px;"></div>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="canvas-wrapper">
+      <canvas id="viewerCanvas"></canvas>
+    </div>
+    <div class="annotate-action-bar">
+      <button class="btn btn-warning btn-sm" id="undoBboxBtn">撤销框选</button>
+      <button class="btn btn-warning btn-lg" id="finishPromptBtn" disabled>完成提示帧</button>
+      <span class="bbox-count" id="bboxCount"></span>
+    </div>
+    <div class="nav-bar">
+      <button class="btn btn-secondary btn-sm" id="prevFrameBtn">◀</button>
+      <input type="text" id="frameIdxInput" value="0">
+      <span id="frameInfo">/ 0</span>
+      <button class="btn btn-secondary btn-sm" id="nextFrameBtn">▶</button>
+      <span style="margin-left:16px;font-size:12px;color:#a6adc8;">帧:</span>
+      <span class="frame-label" id="navFrameLabel">0/0</span>
+    </div>
+  </div>
+
+<!-- Debug Panel -->
+<div class="debug-overlay" id="debugOverlay"></div>
+<div class="debug-panel" id="debugPanel">
+  <h2>
+    <span>🔍 Debug 日志</span>
+    <button class="close-btn" onclick="toggleDebug()">关闭</button>
+  </h2>
+  <div class="debug-content" id="debugContent"></div>
+</div>
+
+<!-- Debug Toggle Button -->
+<button class="btn btn-secondary" id="debugToggleBtn" onclick="toggleDebug()">🔍 Debug</button>
+
+</div>
+
+<script>
+const state = {
+  videoName: '',
+  totalFrames: 0,
+  currentFrame: 0,
+  annotations: [],
+  traceIdChanges: [],
+  currentTraceId: 1000000,
+  promptBboxes: [],
+  annotationRunning: false,
+  isPlaying: false,
+  playDirection: 1,
+  playSpeed: 1000,
+  playbackTimer: null,
+  promptMode: false,
+  promptFrameIdx: 0,
+  fenceMode: false,
+  selectedColorIndex: Math.floor(Math.random() * 7),
+  mappingSelectedIdx: -1,
+  isDrawing: false,
+  drawStartX: 0,
+  drawStartY: 0,
+  drawCurrentX: 0,
+  drawCurrentY: 0,
+  greenPoints: [],
+  firstFrameData: null,
+  canvasImageData: null,
+  imageWidth: 0,
+  imageHeight: 0,
+  canvasMode: 'annotate',
+};
+
+const PALETTE_COLORS = ['#ff0000','#ffa500','#ffff00','#00ff00','#00ffff','#0000ff','#800080'];
+
+const canvas = document.getElementById('viewerCanvas');
+const ctx = canvas.getContext('2d');
+
+function $(id) { return document.getElementById(id); }
+
+function updateFinishPromptButton() {
+  const btn = $('finishPromptBtn');
+  if (!btn) return;
+  const noTarget = state.canvasMode === 'annotate' ? !state.videoName : state.totalFrames <= 0;
+  btn.disabled = state.annotationRunning || noTarget;
+}
+
+function syncDirectionAvailability(promptIdx) {
+  const total = state.totalFrames || 0;
+  const idx = Math.max(0, Math.min(parseInt(promptIdx ?? state.currentFrame) || 0, Math.max(total - 1, 0)));
+  const canBackward = idx > 0;
+  const canForward = idx + 1 < total;
+  const backwardControls = [$('backwardCb'), $('backwardCheck')].filter(Boolean);
+  const forwardControls = [$('forwardCb'), $('forwardCheck')].filter(Boolean);
+  for (const el of backwardControls) el.disabled = !canBackward;
+  for (const el of forwardControls) el.disabled = !canForward;
+
+  if (!canBackward) {
+    backwardControls.forEach(el => { el.checked = false; });
+  }
+  if (!canForward) {
+    forwardControls.forEach(el => { el.checked = false; });
+  }
+  const backwardChecked = backwardControls.some(el => el.checked && !el.disabled);
+  const forwardChecked = forwardControls.some(el => el.checked && !el.disabled);
+  if (!backwardChecked && !forwardChecked) {
+    if (canForward) forwardControls.forEach(el => { el.checked = true; });
+    else if (canBackward) backwardControls.forEach(el => { el.checked = true; });
+  }
+}
+
+function setCanvasImage(dataUrl, width, height, zoom) {
+  state.canvasImageData = dataUrl;
+  state.imageWidth = width;
+  state.imageHeight = height;
+  canvas.width = width;
+  canvas.height = height;
+  canvas.style.width = Math.round(width * zoom) + 'px';
+  canvas.style.height = Math.round(height * zoom) + 'px';
+  redrawBbox();
+}
+
+function getCanvasZoom() {
+  return parseInt((state.canvasMode === 'viewer' ? $('zoomSlider').value : $('scaleSlider').value) || '100') / 100;
+}
+
+let debugLogs = [];
+let debugLogPath = null;
+let debugPollTimer = null;
+let debugLogOffset = 0;
+
+async function logToFile(msg) {
+  if (!debugLogPath) {
+    try {
+      const r = await fetch('/api/debug_log');
+      const d = await r.json();
+      debugLogPath = d.path;
+    } catch(e) { return; }
+  }
+  fetch('/api/debug_log', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'append', msg})});
+}
+
+function addDebugLog(msg, type) {
+  const time = new Date().toLocaleTimeString();
+  const logLine = '[' + time + '] ' + msg;
+  debugLogs.push({time, msg, type});
+  if (debugLogs.length > 5000) debugLogs.shift();
+  logToFile(logLine);
+  const content = $('debugContent');
+  if (content) {
+    const line = document.createElement('div');
+    line.className = 'debug-line ' + (type || '');
+    line.textContent = logLine;
+    content.appendChild(line);
+    content.scrollTop = content.scrollHeight;
+  }
+}
+
+function appendDebugPanelText(text, type) {
+  const content = $('debugContent');
+  if (!content || !text) return;
+  for (const rawLine of text.split('\n')) {
+    if (!rawLine) continue;
+    const line = document.createElement('div');
+    line.className = 'debug-line ' + (type || '');
+    line.textContent = rawLine;
+    content.appendChild(line);
+  }
+  content.scrollTop = content.scrollHeight;
+}
+
+async function startDebugPolling(resetOffset) {
+  if (resetOffset) debugLogOffset = 0;
+  if (debugPollTimer) clearInterval(debugPollTimer);
+  const poll = async () => {
+    try {
+      const r = await fetch('/api/debug_log?action=read&offset=' + debugLogOffset);
+      const d = await r.json();
+      debugLogOffset = d.offset || debugLogOffset;
+      appendDebugPanelText(d.text || '', 'info');
+    } catch (e) { /* keep polling quiet */ }
+  };
+  await poll();
+  debugPollTimer = setInterval(poll, 700);
+}
+
+function stopDebugPolling() {
+  if (debugPollTimer) {
+    clearInterval(debugPollTimer);
+    debugPollTimer = null;
+  }
+}
+
+function getCategoryMappings() {
+  const inputs = Array.from(document.querySelectorAll('.category-input'));
+  return inputs.map(inp => (inp.value || 'Detect').trim() || 'Detect');
+}
+
+function toggleDebug() {
+  const panel = $('debugPanel');
+  const overlay = $('debugOverlay');
+  if (panel.classList.contains('show')) {
+    panel.classList.remove('show');
+    overlay.classList.remove('show');
+  } else {
+    panel.classList.add('show');
+    overlay.classList.add('show');
+  }
+}
+
+function clearDebug() {
+  debugLogs = [];
+  debugLogOffset = 0;
+  const content = $('debugContent');
+  if (content) content.innerHTML = '';
+}
+
+function setStatus(msg, isError) {
+  const el = $('statusMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.style.background = isError ? '#f38ba8' : '#313244';
+  el.style.color = isError ? '#1e1e2e' : '#cdd6f4';
+  addDebugLog('状态: ' + msg, isError ? 'error' : 'info');
+  setTimeout(() => el.style.display = 'none', 5000);
+}
+
+async function apiPost(url, body) {
+  const startedAt = performance.now();
+  addDebugLog('请求开始: POST ' + url, 'info');
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json();
+    const elapsed = Math.round(performance.now() - startedAt);
+    if (!res.ok) {
+      addDebugLog('请求失败: POST ' + url + ' HTTP ' + res.status + ' (' + elapsed + 'ms) ' + (data.error || ''), 'error');
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    addDebugLog('请求完成: POST ' + url + ' (' + elapsed + 'ms)', 'success');
+    return data;
+  } catch (e) {
+    if (!String(e.message || '').startsWith('HTTP')) {
+      addDebugLog('请求异常: POST ' + url + ' ' + e.message, 'error');
+    }
+    throw e;
+  }
+}
+
+async function apiGet(url) {
+  const res = await fetch(url);
+  if (!res.ok) {
+    const ct = res.headers.get('content-type');
+    if (ct && ct.includes('application/json')) {
+      const data = await res.json();
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return data;
+}
+
+async function apiFetch(url, opts) {
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const ct = res.headers.get('content-type');
+    if (ct && ct.includes('application/json')) {
+      const d = await res.json();
+      throw new Error(d.error || `HTTP ${res.status}`);
+    }
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res;
+}
+
+// ==================== Video Upload ====================
+$('videoFile').addEventListener('change', (e) => {
+  if (e.target.files[0]) $('selectVideoBtn').click();
+});
+
+$('selectVideoBtn').onclick = async () => {
+  addDebugLog('按钮点击: 选择/上传视频', 'info');
+  const file = $('videoFile').files[0];
+  if (!file) { setStatus('请选择视频文件', true); return; }
+  addDebugLog('上传开始: ' + file.name + ' (' + file.size + ' bytes)', 'info');
+  const fd = new FormData();
+  fd.append('video', file);
+  try {
+    const startedAt = performance.now();
+    const res = await apiFetch('/api/upload_video', { method: 'POST', body: fd });
+    const data = await res.json();
+    addDebugLog('上传接口完成: /api/upload_video (' + Math.round(performance.now() - startedAt) + 'ms)', 'success');
+    state.videoName = data.filename;
+    $('videoName').textContent = data.filename;
+    state.totalFrames = data.total;
+    state.currentFrame = 0;
+    updateFinishPromptButton();
+    $('exportBtn').disabled = false;
+    $('saveSection').style.display = 'block';
+    $('bidirectionalSection').style.display = 'block';
+    updateFrameInfo();
+    await loadFirstFrameForDraw();
+    addDebugLog('上传后首帧加载完成: total=' + state.totalFrames, 'success');
+    setStatus('上传成功: ' + data.filename);
+  } catch (e) { addDebugLog('上传失败: ' + e.message, 'error'); setStatus('上传失败: ' + e.message, true); }
+};
+
+async function loadFirstFrameForDraw() {
+  try {
+    state.canvasMode = 'annotate';
+    const res = await fetch('/api/get_video_first_frame');
+    const data = await res.json();
+    if (!data.image) return;
+    const dataUrl = 'data:image/jpeg;base64,' + data.image;
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth || data.width || 800;
+      const h = img.naturalHeight || data.height || 600;
+      state.firstFrameData = dataUrl;
+      setCanvasImage(dataUrl, w, h, getCanvasZoom());
+    };
+    img.src = dataUrl;
+  } catch (e) { /* ignore */ }
+}
+
+// ==================== Annotate ====================
+async function finishCurrentBboxAction() {
+  addDebugLog('按钮点击: 完成提示帧/完成标注, canvasMode=' + state.canvasMode + ', promptMode=' + state.promptMode, 'info');
+  if (state.canvasMode === 'annotate' && !state.promptMode) {
+    if (!state.videoName) { setStatus('请先上传视频', true); return; }
+    if (state.annotationRunning) { setStatus('标注正在执行中...', true); return; }
+    await runAnnotation($('itemsInput').value);
+    return;
+  }
+
+  if (state.totalFrames <= 0) { setStatus('请先打开预览', true); return; }
+  const idx = Math.max(0, Math.min(state.promptFrameIdx || state.currentFrame || 0, state.totalFrames - 1));
+  $('promptFrameIdx').value = idx;
+  syncDirectionAvailability(idx);
+  if (state.promptBboxes.length === 0) { setStatus('请先绘制至少一个边界框', true); return; }
+  const forwardEn = $('forwardCb') ? $('forwardCb').checked : true;
+  const backwardEn = $('backwardCb') ? $('backwardCb').checked : true;
+  if (!forwardEn && !backwardEn) { setStatus('请至少选择前向或后向推理', true); return; }
+
+  state.annotationRunning = true;
+  updateFinishPromptButton();
+  clearDebug();
+  toggleDebug();
+  addDebugLog('开始提示帧双向推理...', 'info');
+  addDebugLog('提示帧: ' + idx + ', 前向=' + forwardEn + ', 后向=' + backwardEn, 'info');
+  addDebugLog('bboxes=' + JSON.stringify(state.promptBboxes), 'info');
+  try {
+    addDebugLog('提示帧双向请求发出: frame=' + idx + ', bboxes=' + state.promptBboxes.length, 'info');
+    const logInfo = await apiGet('/api/debug_log');
+    debugLogOffset = logInfo.offset || 0;
+    await startDebugPolling(false);
+    const data = await apiPost('/api/bidirectional', {
+      prompt_frame_idx: idx,
+      bboxes: state.promptBboxes,
+      forward_enabled: forwardEn,
+      backward_enabled: backwardEn,
+      iou: parseFloat($('iouInput').value),
+      merge_iou: parseFloat($('mergeIouInput').value),
+    });
+    const db = $('bidirectionalDebug');
+    if (db) {
+      db.style.display = 'block';
+      db.textContent = data.msg || '';
+    }
+    state.promptMode = false;
+    $('promptBtn').style.background = '#ffa500';
+    $('promptBtn').textContent = '提示帧';
+    state.promptBboxes = [];
+    updateBboxCount();
+    addDebugLog(data.msg || '提示帧双向推理完成', 'success');
+    setStatus(data.msg || '提示帧双向推理完成');
+    await showViewer(false);
+    await loadFrame(idx);
+    addDebugLog('提示帧双向流程完成并刷新到提示帧: ' + idx, 'success');
+  } catch (e) {
+    addDebugLog('提示帧双向推理失败: ' + e.message, 'error');
+    setStatus('提示帧双向推理失败: ' + e.message, true);
+  } finally {
+    stopDebugPolling();
+    await startDebugPolling(false);
+    stopDebugPolling();
+    state.annotationRunning = false;
+    updateFinishPromptButton();
+  }
+}
+
+$('finishPromptBtn').onclick = finishCurrentBboxAction;
+
+$('promptFrameIdx').onchange = () => {
+  const total = state.totalFrames || 0;
+  const idx = Math.max(0, Math.min(parseInt($('promptFrameIdx').value) || 0, Math.max(total - 1, 0)));
+  state.promptFrameIdx = idx;
+  $('promptFrameIdx').value = idx;
+  syncDirectionAvailability(idx);
+};
+
+for (const [a, b] of [['forwardCb', 'forwardCheck'], ['backwardCb', 'backwardCheck']]) {
+  if ($(a) && $(b)) {
+    $(a).onchange = () => { $(b).checked = $(a).checked; syncDirectionAvailability(state.promptMode ? state.promptFrameIdx : state.currentFrame); };
+    $(b).onchange = () => { $(a).checked = $(b).checked; syncDirectionAvailability(state.promptFrameIdx); };
+  }
+}
+
+$('scaleSlider').oninput = () => {
+  $('scaleLabel').textContent = $('scaleSlider').value + '%';
+  if (state.canvasMode === 'annotate' && state.imageWidth && state.imageHeight) {
+    canvas.style.width = Math.round(state.imageWidth * getCanvasZoom()) + 'px';
+    canvas.style.height = Math.round(state.imageHeight * getCanvasZoom()) + 'px';
+  }
+};
+$('zoomSlider').oninput = () => { $('zoomLabel').textContent = $('zoomSlider').value + '%'; loadFrame(state.currentFrame); };
+$('confSlider').oninput = () => { $('confLabel').textContent = $('confSlider').value + '%'; loadFrame(state.currentFrame); };
+$('alphaSlider').oninput = () => { $('alphaLabel').textContent = $('alphaSlider').value + '%'; };
+
+async function runAnnotation(items) {
+  addDebugLog('按钮点击: 完成标注/开始视频标注', 'info');
+  state.annotationRunning = true;
+  updateFinishPromptButton();
+  $('progressBar').style.display = 'block';
+  $('progressText').style.display = 'block';
+  $('progressFill').style.width = '0%';
+  $('progressText').textContent = '正在初始化...';
+  clearDebug();
+  toggleDebug();
+  addDebugLog('开始标注任务...', 'info');
+  addDebugLog('视频: ' + state.videoName, 'info');
+  addDebugLog('IoU: ' + $('iouInput').value + ', 合并IoU: ' + $('mergeIouInput').value, 'info');
+  addDebugLog('查找: ' + (items || '全部'), 'info');
+  addDebugLog('边界框数量: ' + state.promptBboxes.length, 'info');
+
+  const params = {
+    video_name: state.videoName,
+    iou: parseFloat($('iouInput').value),
+    merge_iou: parseFloat($('mergeIouInput').value),
+    items: items,
+    bboxes: state.promptBboxes,
+  };
+
+  try {
+    addDebugLog('视频标注请求发出: /api/run_annotate', 'info');
+    const logInfo = await apiGet('/api/debug_log');
+    debugLogOffset = logInfo.offset || 0;
+    await startDebugPolling(false);
+    const response = await fetch('/api/run_annotate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params)
+    });
+    if (!response.ok) {
+      const ed = await response.json().catch(() => ({}));
+      throw new Error(ed.error || `HTTP ${response.status}`);
+    }
+    addDebugLog('视频标注响应已建立，开始读取SSE进度流', 'success');
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        addDebugLog('视频标注SSE进度流读取完成', 'success');
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (line.startsWith('data:')) {
+          try {
+            const d = JSON.parse(line.slice(5));
+            if (d.type === 'progress' || d.percent !== undefined) {
+              const pct = d.percent !== undefined ? d.percent : (d.progress || 0);
+              $('progressFill').style.width = pct + '%';
+              const frame = d.frame !== undefined ? `帧 ${d.frame}/${d.total} ` : '';
+              const msg = d.msg || frame + pct + '%';
+              $('progressText').textContent = msg;
+              addDebugLog(msg, 'progress');
+            }
+            if (d.type === 'error' || d.error) {
+              addDebugLog('错误: ' + (d.msg || d.error), 'error');
+            }
+            if (d.type === 'done') {
+              addDebugLog('后端标注完成事件: frames=' + (d.frames ?? ''), 'success');
+            }
+          } catch (e) { /* ignore parse errors */ }
+        }
+      }
+    }
+
+    addDebugLog('标注完成！', 'success');
+    setStatus('标注完成');
+    state.promptBboxes = [];
+    await showViewer(true);
+  } catch (e) {
+    addDebugLog('标注失败: ' + e.message, 'error');
+    setStatus('标注失败: ' + e.message, true);
+  } finally {
+    stopDebugPolling();
+    await startDebugPolling(false);
+    stopDebugPolling();
+    state.annotationRunning = false;
+    updateFinishPromptButton();
+    $('progressBar').style.display = 'none';
+    $('progressText').style.display = 'none';
+  }
+}
+
+// ==================== Viewer ====================
+$('showViewerBtn').onclick = () => showViewer(true);
+
+async function showAnnotateView() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  await loadFirstFrameForDraw();
+  updateFinishPromptButton();
+}
+
+$('showAnnotateBtn').onclick = () => {
+  addDebugLog('按钮点击: 标注视图', 'info');
+  if (!state.videoName) { setStatus('请先上传视频', true); return; }
+  showAnnotateView();
+  $('showAnnotateBtn').style.background = '#89b4fa';
+  $('showViewerBtn').style.background = '#45475a';
+};
+
+$('showViewerBtn').onclick = () => {
+  addDebugLog('按钮点击: 显示预览', 'info');
+  showViewer(true);
+  $('showViewerBtn').style.background = '#89b4fa';
+  $('showAnnotateBtn').style.background = '#45475a';
+};
+
+async function showViewer(refresh) {
+  try {
+    addDebugLog('预览刷新开始: refresh=' + refresh + ', currentFrame=' + state.currentFrame, 'info');
+    if (refresh) {
+      await apiPost('/api/show_viewer', { trace_id_changes: state.traceIdChanges });
+    }
+    const info = await apiGet('/api/get_video_info');
+    addDebugLog('视频信息读取完成: total=' + info.total + ', annotations=' + ((info.annotations || []).length), 'info');
+    state.totalFrames = info.total;
+    $('exportBtn').disabled = state.totalFrames <= 0;
+    updateFrameInfo();
+    await loadFrame(state.currentFrame || 0);
+    await loadMappings();
+    addDebugLog('预览刷新完成: frame=' + state.currentFrame + '/' + state.totalFrames, 'success');
+  } catch (e) { addDebugLog('预览刷新失败: ' + e.message, 'error'); setStatus('显示失败: ' + e.message, true); }
+}
+
+async function loadFrame(idx) {
+  if (state.totalFrames <= 0) return;
+  state.canvasMode = 'viewer';
+  updateFinishPromptButton();
+  idx = ((idx % state.totalFrames) + state.totalFrames) % state.totalFrames;
+  state.currentFrame = idx;
+  $('frameIdxInput').value = idx;
+  updateFrameInfo();
+  syncDirectionAvailability(state.promptMode ? state.promptFrameIdx : idx);
+
+  try {
+    const conf = parseInt($('confSlider').value) / 100;
+    addDebugLog('loadFrame: /api/get_frame/' + idx + '?conf=' + conf, 'info');
+    const data = await apiGet('/api/get_frame/' + idx + '?conf=' + conf);
+    addDebugLog('loadFrame返回: width=' + data.width + ' height=' + data.height + ' image长度=' + (data.image ? data.image.length : 0), 'info');
+    if (!data.image) {
+      addDebugLog('loadFrame错误: 无图片数据', 'error');
+      return;
+    }
+    const zoom = parseInt($('zoomSlider').value) / 100;
+    const dataUrl = 'data:image/jpeg;base64,' + data.image;
+    const img = new Image();
+    img.onload = () => {
+      addDebugLog('图片加载成功: ' + img.naturalWidth + 'x' + img.naturalHeight, 'info');
+      setCanvasImage(dataUrl, img.naturalWidth || data.width || 800, img.naturalHeight || data.height || 600, zoom);
+    };
+    img.onerror = () => {
+      addDebugLog('图片加载失败', 'error');
+    };
+    img.src = dataUrl;
+  } catch (e) { setStatus('加载帧失败: ' + e.message, true); addDebugLog('loadFrame错误: ' + e.message, 'error'); }
+}
+
+function updateFrameInfo() {
+  const total = state.totalFrames || 0;
+  const cur = state.currentFrame || 0;
+  $('frameInfo').textContent = '/ ' + total;
+  $('navFrameLabel').textContent = cur + '/' + total;
+  $('frameLabel').textContent = (cur + 1) + '/' + total;
+  syncDirectionAvailability(state.promptMode ? state.promptFrameIdx : cur);
+}
+
+// ==================== Canvas Drawing (Annotate on Right Panel) ====================
+$('undoBboxBtn').onclick = () => undoLastBbox();
+
+let isDragging = false;
+let dragStarted = false;
+
+canvas.addEventListener('mousedown', (e) => {
+  if (state.annotationRunning || canvas.width === 0) return;
+  isDragging = true;
+  dragStarted = false;
+  const r = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / r.width;
+  const scaleY = canvas.height / r.height;
+  state.drawStartX = (e.clientX - r.left) * scaleX;
+  state.drawStartY = (e.clientY - r.top) * scaleY;
+  state.drawCurrentX = state.drawStartX;
+  state.drawCurrentY = state.drawStartY;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!isDragging || canvas.width === 0) return;
+  const r = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / r.width;
+  const scaleY = canvas.height / r.height;
+  state.drawCurrentX = (e.clientX - r.left) * scaleX;
+  state.drawCurrentY = (e.clientY - r.top) * scaleY;
+  const dx = state.drawCurrentX - state.drawStartX;
+  const dy = state.drawCurrentY - state.drawStartY;
+  if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+    dragStarted = true;
+    state.isDrawing = true;
+    requestAnimationFrame(redrawBbox);
+  }
+});
+
+canvas.addEventListener('mouseup', (e) => {
+  isDragging = false;
+  if (!dragStarted) {
+    state.isDrawing = false;
+    return;
+  }
+  dragStarted = false;
+  state.isDrawing = false;
+  const r = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / r.width;
+  const scaleY = canvas.height / r.height;
+  const endX = (e.clientX - r.left) * scaleX;
+  const endY = (e.clientY - r.top) * scaleY;
+  const x1 = Math.min(state.drawStartX, endX);
+  const y1 = Math.min(state.drawStartY, endY);
+  const x2 = Math.max(state.drawStartX, endX);
+  const y2 = Math.max(state.drawStartY, endY);
+  if (x2 - x1 > 10 && y2 - y1 > 10) {
+    state.promptBboxes.push([x1, y1, x2, y2]);
+    updateBboxCount();
+    setStatus('已添加边界框 (' + state.promptBboxes.length + ')', false);
+  }
+  redrawBbox();
+});
+
+canvas.addEventListener('mouseleave', () => {
+  isDragging = false;
+  dragStarted = false;
+  state.isDrawing = false;
+});
+
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  undoLastBbox();
+});
+
+function undoLastBbox() {
+  addDebugLog('按钮/快捷键: 撤销框选，当前框数=' + state.promptBboxes.length, 'info');
+  if (state.promptBboxes.length > 0) {
+    state.promptBboxes.pop();
+    updateBboxCount();
+    redrawBbox();
+    setStatus('已撤销最后一个边界框', false);
+  }
+}
+
+function updateBboxCount() {
+  const el = $('bboxCount');
+  if (el) el.textContent = '已画 ' + state.promptBboxes.length + ' 个框';
+}
+
+function redrawBbox() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const bgData = state.canvasImageData || state.firstFrameData;
+  if (bgData) {
+    const bgImg = new Image();
+    bgImg.onload = () => {
+      ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+      drawBboxOverlay();
+      renderGreenPoints();
+    };
+    bgImg.src = bgData;
+  } else {
+    drawBboxOverlay();
+    renderGreenPoints();
+  }
+}
+
+function drawBboxOverlay() {
+  if (state.isDrawing) {
+    ctx.strokeStyle = '#a6e3a1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(
+      state.drawStartX, state.drawStartY,
+      state.drawCurrentX - state.drawStartX, state.drawCurrentY - state.drawStartY
+    );
+  }
+  ctx.strokeStyle = '#f9e2af';
+  ctx.lineWidth = 2;
+  for (const bx of state.promptBboxes) {
+    ctx.strokeRect(bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]);
+  }
+}
+
+// ==================== Navigation ====================
+$('nextFrameBtn').onclick = () => { addDebugLog('按钮点击: 下一帧', 'info'); stopPlayback(); loadFrame(state.currentFrame + 1); };
+$('prevFrameBtn').onclick = () => { addDebugLog('按钮点击: 上一帧', 'info'); stopPlayback(); loadFrame(state.currentFrame - 1); };
+$('frameIdxInput').onchange = () => {
+  const v = parseInt($('frameIdxInput').value);
+  if (!isNaN(v)) { addDebugLog('输入跳帧: ' + v, 'info'); loadFrame(v); }
+};
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft') { stopPlayback(); loadFrame(state.currentFrame - 1); }
+  if (e.key === 'ArrowRight') { stopPlayback(); loadFrame(state.currentFrame + 1); }
+  if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+  if (e.key === 'c' || e.key === 'C') { undoLastBbox(); }
+});
+
+// ==================== Playback Controls ====================
+$('backwardFastBtn').onclick = () => { addDebugLog('按钮点击: 倒播', 'info'); togglePlayback(-1, 100); };
+$('backwardBtn').onclick = () => { addDebugLog('按钮点击: 倒帧', 'info'); stopPlayback(); loadFrame(state.currentFrame - 1); };
+$('forwardBtn').onclick = () => { addDebugLog('按钮点击: 正帧', 'info'); stopPlayback(); loadFrame(state.currentFrame + 1); };
+$('forwardFastBtn').onclick = () => { addDebugLog('按钮点击: 正播', 'info'); togglePlayback(1, 100); };
+
+function togglePlayback(dir, speed) {
+  if (state.playbackTimer && state.playDirection === dir && state.playSpeed === speed) {
+    stopPlayback();
+    return;
+  }
+  stopPlayback();
+  state.playDirection = dir;
+  state.playSpeed = speed || 1000;
+  state.isPlaying = true;
+  state.playbackTimer = setInterval(() => {
+    if (state.playDirection === -1) {
+      loadFrame(state.currentFrame - 1);
+    } else {
+      loadFrame(state.currentFrame + 1);
+    }
+  }, state.playSpeed);
+}
+
+function stopPlayback() {
+  if (state.playbackTimer) {
+    clearInterval(state.playbackTimer);
+    state.playbackTimer = null;
+  }
+  state.isPlaying = false;
+}
+
+function togglePlay() {
+  if (state.isPlaying) {
+    stopPlayback();
+  } else {
+    togglePlayback(1, 1000);
+  }
+}
+
+// ==================== Prompt Mode ====================
+$('promptBtn').onclick = async () => {
+  addDebugLog('按钮点击: 提示帧，当前状态=' + (state.promptMode ? '退出' : '进入') + ', currentFrame=' + state.currentFrame, 'info');
+  if (!state.promptMode) {
+    state.promptMode = true;
+    state.promptFrameIdx = state.currentFrame;
+    $('promptFrameIdx').value = state.promptFrameIdx;
+    syncDirectionAvailability(state.promptFrameIdx);
+    state.promptBboxes = [];
+    updateBboxCount();
+    redrawBbox();
+    updateFinishPromptButton();
+    $('promptBtn').style.background = '#ff8c00';
+    $('promptBtn').textContent = '退出提示帧';
+    setStatus('提示帧模式：请在右侧画布绘制边界框后点击画面下方“完成提示帧”', false);
+    addDebugLog('提示帧模式：请绘制边界框', 'info');
+  } else {
+    state.promptMode = false;
+    syncDirectionAvailability(state.currentFrame);
+    $('promptBtn').style.background = '#ffa500';
+    $('promptBtn').textContent = '提示帧';
+    updateFinishPromptButton();
+    setStatus('已退出提示帧模式', false);
+  }
+};
+
+// ==================== Bidirectional ====================
+$('bidirectionalBtn').onclick = async () => {
+  addDebugLog('按钮点击: 双向标注面板按钮', 'info');
+  if (!state.videoName) { setStatus('请先完成标注', true); return; }
+  const idx = Math.max(0, Math.min(parseInt($('promptFrameIdx').value) || 0, Math.max(state.totalFrames - 1, 0)));
+  syncDirectionAvailability(idx);
+  const forwardEn = $('forwardCheck') && $('forwardCheck').checked;
+  const backwardEn = $('backwardCheck') && $('backwardCheck').checked;
+  clearDebug();
+  toggleDebug();
+  addDebugLog('开始双向标注...', 'info');
+  addDebugLog('提示帧: ' + idx, 'info');
+  addDebugLog('前向: ' + forwardEn + ', 后向: ' + backwardEn, 'info');
+  try {
+    addDebugLog('双向标注请求发出: frame=' + idx + ', bboxes=' + state.promptBboxes.length, 'info');
+    const logInfo = await apiGet('/api/debug_log');
+    debugLogOffset = logInfo.offset || 0;
+    await startDebugPolling(false);
+    const data = await apiPost('/api/bidirectional', {
+      prompt_frame_idx: idx,
+      bboxes: state.promptBboxes,
+      forward_enabled: forwardEn,
+      backward_enabled: backwardEn,
+      iou: parseFloat($('iouInput').value),
+      merge_iou: parseFloat($('mergeIouInput').value),
+    });
+    const db = $('bidirectionalDebug');
+    if (db) {
+      db.style.display = 'block';
+      db.textContent = data.msg || '';
+    }
+    addDebugLog(data.msg || '双向标注完成', 'success');
+    setStatus(data.msg || '双向标注完成');
+    await showViewer(false);
+    await loadFrame(idx);
+    addDebugLog('双向标注流程完成并刷新到帧: ' + idx, 'success');
+  } catch (e) { 
+    addDebugLog('双向标注失败: ' + e.message, 'error');
+    setStatus('双向标注失败: ' + e.message, true); 
+  } finally {
+    stopDebugPolling();
+    await startDebugPolling(false);
+    stopDebugPolling();
+  }
+};
+
+// ==================== Canvas Click / Trace ID ====================
+canvas.addEventListener('click', async (e) => {
+  if (state.isDrawing) return;
+  if (canvas.width === 0) return;
+  
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const cx = (e.clientX - rect.left) * scaleX;
+  const cy = (e.clientY - rect.top) * scaleY;
+  addDebugLog('点击: rect(' + Math.round(rect.left) + ',' + Math.round(rect.top) + ') size(' + Math.round(rect.width) + 'x' + Math.round(rect.height) + ') canvas(' + canvas.width + 'x' + canvas.height + ') scale(' + scaleX.toFixed(2) + ',' + scaleY.toFixed(2) + ') -> (' + Math.round(cx) + ',' + Math.round(cy) + ')', 'info');
+
+  if (state.promptMode) {
+    state.promptMode = false;
+    $('promptBtn').style.background = '#ffa500';
+    $('promptBtn').textContent = '提示帧';
+    try {
+      const data = await apiPost('/api/prompt_frame', {
+        prompt_frame_idx: state.currentFrame,
+        bboxes: [[cx - 50, cy - 50, cx + 50, cx + 50]],
+        items: $('itemsInput').value,
+        iou: parseFloat($('iouInput').value),
+        merge_iou: parseFloat($('mergeIouInput').value),
+      });
+      setStatus('提示帧完成: ' + (data.msg || ''));
+      await loadFrame(state.currentFrame);
+    } catch (e) { setStatus('提示帧失败: ' + e.message, true); }
+    return;
+  }
+
+  try {
+    const af = await apiGet('/api/frame_annotations/' + state.currentFrame);
+    addDebugLog('frame_annotations返回: ' + JSON.stringify(af).substring(0, 200), 'info');
+    const annotations = af.annotations || [];
+    let foundAnns = [];
+    for (const ann of annotations) {
+      const seg = ann.segmentation;
+      if (seg && seg[0]) {
+        const pts = [];
+        for (let i = 0; i < seg[0].length; i += 2) {
+          pts.push([seg[0][i], seg[0][i + 1]]);
+        }
+        if (isPointInPolygon(cx, cy, pts)) {
+          foundAnns.push(ann);
+        }
+      }
+    }
+    if (foundAnns.length > 0) {
+      let foundAnn = foundAnns[0];
+      if (foundAnns.length > 1) {
+        addDebugLog('找到' + foundAnns.length + '个重叠标注，显示选择框', 'info');
+        const options = foundAnns.map((a, i) => 'ID:' + (a.track_id || 0) + ' #' + (i+1)).join('\n');
+        const choice = prompt('找到' + foundAnns.length + '个重叠标注，请选择 (0-' + (foundAnns.length-1) + '):\n' + options + '\n输入序号:');
+        if (choice !== null) {
+          const idx = parseInt(choice);
+          if (idx >= 0 && idx < foundAnns.length) {
+            foundAnn = foundAnns[idx];
+          }
+        }
+      }
+      if (foundAnn) {
+        const oldId = foundAnn.track_id || 0;
+        const newId = state.currentTraceId;
+        addDebugLog('找到标注: oldId=' + oldId + ', newId=' + newId + ', currentTraceId=' + state.currentTraceId, 'info');
+        
+        state.greenPoints.push({
+          x: cx, y: cy, frameIdx: state.currentFrame, oldTrackId: oldId, assignedId: newId
+        });
+        
+        state.traceIdChanges.push('ID: ' + oldId + ' → ' + newId);
+        renderMappings();
+        renderGreenPoints();
+        
+        const saveResult = await apiPost('/api/save_mappings', { mappings: state.traceIdChanges });
+        addDebugLog('保存结果: ' + JSON.stringify(saveResult), 'success');
+        
+        await loadFrame(state.currentFrame);
+        addDebugLog('刷新视图完成', 'info');
+      }
+    } else {
+      addDebugLog('未找到标注: 帧' + (state.currentFrame+1) + ' (' + Math.round(cx) + ',' + Math.round(cy) + ')', 'warning');
+    }
+  } catch (e) { addDebugLog('点击失败: ' + e.message, 'error'); }
+});
+
+function isPointInPolygon(px, py, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i][0], yi = polygon[i][1];
+    const xj = polygon[j][0], yj = polygon[j][1];
+    if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+// ==================== Trace ID Controls ====================
+$('decIdBtn').onclick = () => {
+  addDebugLog('按钮点击: 当前ID -1', 'info');
+  let v = parseInt($('currentIdInput').value) || 1000000;
+  v = Math.max(1, v - 1);
+  $('currentIdInput').value = v;
+  state.currentTraceId = v;
+};
+
+$('incIdBtn').onclick = () => {
+  addDebugLog('按钮点击: 当前ID +1', 'info');
+  let v = parseInt($('currentIdInput').value) || 1000000;
+  v = v + 1;
+  $('currentIdInput').value = v;
+  state.currentTraceId = v;
+};
+
+$('currentIdInput').onchange = () => {
+  const v = parseInt($('currentIdInput').value);
+  if (!isNaN(v)) {
+    state.currentTraceId = v;
+    addDebugLog('当前ID输入变更: ' + v, 'info');
+  }
+};
+
+$('deleteTraceBtn').onclick = async () => {
+  addDebugLog('按钮点击: 删除trace', 'info');
+  const tid = parseInt($('deleteTraceInput').value);
+  if (!tid) { setStatus('请输入有效的trace ID', true); return; }
+  try {
+    await apiPost('/api/delete_track_id', { track_id: tid });
+    setStatus('已删除 trace: ' + tid);
+    await showViewer(true);
+    addDebugLog('删除trace完成并刷新预览: ' + tid, 'success');
+  } catch (e) { setStatus('删除失败: ' + e.message, true); }
+};
+
+// ==================== Mappings ====================
+function renderMappings() {
+  const el = $('mappingList');
+  if (!el) return;
+  el.innerHTML = state.traceIdChanges.map((m, i) =>
+    `<div class="item${i === state.mappingSelectedIdx ? ' selected' : ''}" data-idx="${i}" style="cursor:pointer;">
+      <span>${m}</span>
+      <span class="del-btn" data-idx="${i}">✕</span>
+    </div>`
+  ).join('');
+  if (state.traceIdChanges.length === 0) {
+    el.innerHTML = '<div style="padding:8px;font-size:11px;color:#585b70;text-align:center;">暂无映射</div>';
+  }
+  el.querySelectorAll('.del-btn').forEach(btn => {
+    btn.onclick = async (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.idx);
+      await removeTraceMappingAt(idx);
+    };
+  });
+  el.querySelectorAll('.item').forEach(item => {
+    item.onclick = () => {
+      state.mappingSelectedIdx = parseInt(item.dataset.idx);
+      renderMappings();
+    };
+  });
+}
+
+function parseTraceMapping(m) {
+  const parts = (m || '').replace('ID:', '').split('→');
+  if (parts.length !== 2) return null;
+  const oldId = parseInt(parts[0].trim());
+  const newId = parseInt(parts[1].trim());
+  if (!oldId || !newId) return null;
+  return { oldId, newId };
+}
+
+async function removeTraceMappingAt(idx) {
+  if (idx < 0 || idx >= state.traceIdChanges.length) return;
+  const mapping = parseTraceMapping(state.traceIdChanges[idx]);
+  addDebugLog('删除映射开始: idx=' + idx + ', mapping=' + state.traceIdChanges[idx], 'info');
+  try {
+    if (mapping) {
+      await apiPost('/api/revert_mapping', { old_id: mapping.oldId, new_id: mapping.newId });
+      if (state.currentTraceId > mapping.oldId) {
+        state.currentTraceId = mapping.oldId;
+        $('currentIdInput').value = mapping.oldId;
+      }
+    }
+    state.traceIdChanges.splice(idx, 1);
+    state.mappingSelectedIdx = -1;
+    await apiPost('/api/save_mappings', { mappings: state.traceIdChanges });
+    renderMappings();
+    await loadFrame(state.currentFrame);
+    addDebugLog('删除映射完成并刷新当前帧', 'success');
+  } catch (e) {
+    addDebugLog('删除映射失败: ' + e.message, 'error');
+    setStatus('删除映射失败: ' + e.message, true);
+  }
+}
+
+function renderGreenPoints() {
+  for (const pt of state.greenPoints) {
+    if (pt.frameIdx === state.currentFrame) {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#00ff00';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+}
+
+$('clearMappingBtn').onclick = () => {
+  addDebugLog('按钮点击: 清空ID映射', 'info');
+  state.traceIdChanges = [];
+  state.greenPoints = [];
+  state.mappingSelectedIdx = -1;
+  renderMappings();
+  showViewer(true);
+};
+
+$('clearGreenBtn').onclick = () => {
+  addDebugLog('按钮点击: 清空绿点', 'info');
+  state.greenPoints = [];
+  redrawBbox();
+  setStatus('已清空所有绿点');
+};
+
+$('modifyMappingBtn').onclick = () => {
+  addDebugLog('按钮点击: 修改ID映射', 'info');
+  if (state.mappingSelectedIdx < 0) { setStatus('请先选择要修改的映射', true); return; }
+  const m = state.traceIdChanges[state.mappingSelectedIdx];
+  const newVal = prompt('修改映射 (旧ID→新ID):', m);
+  if (!newVal || !newVal.includes('→')) return;
+  state.traceIdChanges[state.mappingSelectedIdx] = newVal;
+  renderMappings();
+  addDebugLog('ID映射已修改: ' + newVal, 'success');
+};
+
+$('deleteMappingBtn').onclick = () => {
+  addDebugLog('按钮点击: 删除ID映射', 'info');
+  if (state.mappingSelectedIdx < 0) { setStatus('请先选择要删除的映射', true); return; }
+  removeTraceMappingAt(state.mappingSelectedIdx);
+};
+
+$('saveMappingBtn').onclick = async () => {
+  addDebugLog('按钮点击: 保存ID映射', 'info');
+  if (state.traceIdChanges.length === 0) { setStatus('没有要保存的变更', true); return; }
+  try {
+    await apiPost('/api/save_mappings', { mappings: state.traceIdChanges });
+    setStatus('已保存 ' + state.traceIdChanges.length + ' 条变更');
+    await showViewer(true);
+    addDebugLog('保存ID映射完成并刷新预览', 'success');
+  } catch (e) { setStatus('保存失败: ' + e.message, true); }
+};
+
+async function loadMappings() {
+  try {
+    const data = await apiGet('/api/load_mappings');
+    if (data.mappings && data.mappings.length) {
+      state.traceIdChanges = data.mappings;
+      renderMappings();
+    } else {
+      state.traceIdChanges = [];
+      renderMappings();
+    }
+  } catch (e) {
+    state.traceIdChanges = [];
+    renderMappings();
+  }
+}
+
+// ==================== Export ====================
+$('exportBtn').onclick = async () => {
+  addDebugLog('按钮点击: 导出到 temp_data_post', 'info');
+  try {
+    $('exportBtn').disabled = true;
+    const data = await apiPost('/api/export', {
+      category_mappings: getCategoryMappings(),
+      conf_threshold: parseInt($('confSlider').value) / 100
+    });
+    setStatus(data.msg || '导出完成');
+    $('savePathInput').value = data.path || 'temp_data_post';
+    addDebugLog('导出完成: ' + (data.msg || '') + ', path=' + ($('savePathInput').value), 'success');
+  } catch (e) {
+    addDebugLog('导出失败: ' + e.message, 'error');
+    setStatus('导出失败: ' + e.message, true);
+  } finally {
+    $('exportBtn').disabled = state.totalFrames <= 0;
+  }
+};
+
+// ==================== Save Video ====================
+function initColorPalette() {
+  const el = $('colorPalette');
+  if (!el) return;
+  el.innerHTML = '';
+  PALETTE_COLORS.forEach((color, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'color-btn' + (i === state.selectedColorIndex ? ' selected' : '');
+    btn.style.background = color;
+    btn.onclick = () => {
+      state.selectedColorIndex = i;
+      document.querySelectorAll('.color-btn').forEach((b, j) => {
+        b.classList.toggle('selected', j === i);
+      });
+    };
+    el.appendChild(btn);
+  });
+}
+
+$('saveBtn').onclick = async () => {
+  addDebugLog('按钮点击: 保存视频并上传OBS', 'info');
+  const saveDir = $('savePathInput').value.trim();
+  const outputName = $('saveNameInput').value.trim() || '1dst.mp4';
+  const alpha = parseInt($('alphaSlider').value) / 100;
+  try {
+    $('saveBtn').disabled = true;
+    $('saveStatus').textContent = '正在保存...';
+    const data = await apiPost('/api/save_video', {
+      save_dir: saveDir,
+      output_name: outputName,
+      alpha: alpha,
+      selected_color_index: state.selectedColorIndex,
+    });
+    $('saveStatus').textContent = '保存完成: ' + (data.msg || '') + (data.upload ? ' 上传成功' : '');
+    setStatus('视频保存' + (data.upload ? '并上传' : '') + '完成');
+    // 拼完视频后解锁 “生成训练集” 按钮
+    $('saveFinalBtn').disabled = false;
+    addDebugLog('保存视频完成: ' + (data.msg || '') + ', upload=' + !!data.upload, 'success');
+  } catch (e) {
+    $('saveStatus').textContent = '保存失败: ' + e.message;
+    addDebugLog('保存视频失败: ' + e.message, 'error');
+    setStatus('保存失败: ' + e.message, true);
+  } finally {
+    $('saveBtn').disabled = false;
+  }
+};
+
+// ==================== 生成训练集 (final_data) ====================
+$('saveFinalBtn').onclick = async () => {
+  addDebugLog('按钮点击: 一键生成 final_data 训练集', 'info');
+  let valRatio = parseFloat($('valRatioInput').value);
+  if (isNaN(valRatio)) valRatio = 0.0;
+  if (valRatio < 0) valRatio = 0.0;
+  if (valRatio >= 1) valRatio = 0.5;
+  try {
+    $('saveFinalBtn').disabled = true;
+    $('saveFinalStatus').textContent = '正在生成 final_data ...';
+    const data = await apiPost('/api/save_final', { val_ratio: valRatio });
+    $('saveFinalStatus').textContent = '完成: ' + (data.msg || '');
+    setStatus('训练集已生成: ' + (data.path || 'final_data/'));
+    addDebugLog('生成训练集完成: ' + (data.msg || ''), 'success');
+  } catch (e) {
+    $('saveFinalStatus').textContent = '生成失败: ' + e.message;
+    addDebugLog('生成训练集失败: ' + e.message, 'error');
+    setStatus('生成训练集失败: ' + e.message, true);
+  } finally {
+    $('saveFinalBtn').disabled = false;
+  }
+};
+
+// ==================== Fence Mode ====================
+$('fenceToggleBtn').onclick = () => {
+  state.fenceMode = !state.fenceMode;
+  addDebugLog('按钮点击: 围栏模式 -> ' + (state.fenceMode ? '开启' : '关闭'), 'info');
+  $('fenceToggleBtn').style.background = state.fenceMode ? '#ffa500' : '#45475a';
+  $('fenceStatus').textContent = state.fenceMode ? '围栏模式: ON' : '';
+  apiPost('/api/fence/toggle', {}).catch(() => {});
+};
+
+$('fenceClearBtn').onclick = () => {
+  addDebugLog('按钮点击: 清除围栏', 'info');
+  apiPost('/api/fence/clear', {}).catch(() => {});
+  setStatus('围栏已清除');
+};
+
+// ==================== Init ====================
+initColorPalette();
+apiGet('/api/get_video_info').then((info) => {
+  state.totalFrames = info.total || 0;
+  $('exportBtn').disabled = state.totalFrames <= 0;
+  updateFrameInfo();
+}).catch(() => {
+  $('exportBtn').disabled = true;
+});
+</script>
+</body>
+</html>
